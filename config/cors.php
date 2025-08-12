@@ -14,11 +14,16 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie', 'simple-auth.php/*'],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost:3000'], // In production, set this to your specific frontend domain
+    'allowed_origins' => [
+        'http://localhost:3000',
+        'https://xn--vi-sant-hya.com',
+        'https://vi-santé.com',
+        'https://www.vi-santé.com'
+    ], // In production, set this to your specific frontend domain
 
     'allowed_origins_patterns' => [],
 

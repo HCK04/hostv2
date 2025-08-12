@@ -1,12 +1,14 @@
 import axios from 'axios';
 
+const API_BASE_URL = 'https://api.xn--vi-sant-hya.com/api';
+
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8000/api',
+  baseURL: API_BASE_URL, // Hardcoded for testing
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
-  withCredentials: false // Keep this false for now to simplify testing
+  withCredentials: true // Changed to true for proper cookie handling in production
 });
 
 // Add a request interceptor to include auth token
@@ -26,18 +28,38 @@ api.interceptors.response.use(
   response => response,
   error => {
     console.error('API Error:', error);
-    
+
     if (!error.response) {
-      return Promise.reject({ 
-        response: { 
-          data: { message: 'Network error - Unable to connect to the server. Make sure Laravel is running.' } 
-        } 
+      return Promise.reject({
+        response: {
+          data: { message: 'Network error - Unable to connect to the server. Make sure Laravel is running.' }
+        }
       });
     }
-    
+
     return Promise.reject(error);
   }
 );
+
+// Add this debug function
+const debugApiCall = async (url, method, data = null) => {
+  console.log(`Attempting ${method} request to: ${url}`);
+  try {
+    const response = method === 'GET' 
+      ? await axios.get(url) 
+      : await axios.post(url, data);
+    console.log('Success response:', response);
+    return response;
+  } catch (error) {
+    console.error('Error details:', {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      data: error.response?.data,
+      headers: error.response?.headers,
+    });
+    throw error;
+  }
+};
 
 // Auth service functions
 export const authService = {
@@ -46,7 +68,9 @@ export const authService = {
       const response = await api.post('/register', { username, password });
       return response.data;
     } catch (error) {
-      throw error;
+      console.error('Laravel register failed, trying fallback:', error);
+      // If Laravel register fails, try fallback
+      return authService.fallbackRegister(username, password);
     }
   },
   
@@ -56,15 +80,12 @@ export const authService = {
       const response = await api.post('/login', { username, password });
       return response.data;
     } catch (error) {
-      if (error.response && error.response.status === 401) {
-        // If unauthorized, try simple login as fallback
-        const fallbackResponse = await api.post('/simple-login', { username, password });
-        return fallbackResponse.data;
-      }
-      throw error;
+      console.error('Laravel login failed, trying fallback:', error);
+      // If Laravel login fails, try fallback
+      return authService.fallbackLogin(username, password);
     }
   },
-  
+
   simpleLogin: async (username, password) => {
     try {
       const response = await api.post('/simple-login', { username, password });
@@ -73,7 +94,7 @@ export const authService = {
       throw error;
     }
   },
-  
+
   logout: async () => {
     try {
       const response = await api.post('/logout');
@@ -86,7 +107,7 @@ export const authService = {
       return { message: 'Logged out locally' };
     }
   },
-  
+
   getCurrentUser: async () => {
     try {
       const response = await api.get('/user');
@@ -95,24 +116,24 @@ export const authService = {
       throw error;
     }
   },
-  
+
   fallbackLogin: async (username, password) => {
     try {
-      const response = await axios.post('http://localhost/Hosting%20test/simple-auth.php/login', { 
-        username, 
-        password 
+      const response = await axios.post('https://api.vi-santé.com/simple-auth.php/login', {
+        username,
+        password
       });
       return response.data;
     } catch (error) {
       throw error;
     }
   },
-  
+
   fallbackRegister: async (username, password) => {
     try {
-      const response = await axios.post('http://localhost/Hosting%20test/simple-auth.php/register', { 
-        username, 
-        password 
+      const response = await axios.post('https://api.vi-santé.com/simple-auth.php/register', {
+        username,
+        password
       });
       return response.data;
     } catch (error) {
